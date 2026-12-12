@@ -1,0 +1,24 @@
+update_id,shortfall,output_id,label,kind,value,numerator,denominator,unit
+baseline-2026,Darwinian,darw_genera_no_genome,Genera with no MycoCosm genome,shortfall,66.94,83,124,%
+baseline-2026,Darwinian,darw_sh_no_genome,SH codes with no genome (ITS sequence match),shortfall,98.68,2683,2719,%
+baseline-2026,Darwinian,darw_species_no_genome,Named species with no MycoCosm genome,shortfall,95.63,1291,1350,%
+baseline-2026,Eltonian,elt_fungi_no_host,Named EcM fungal species with no host plant species recorded in Canada,shortfall,78.44,1059,1350,%
+baseline-2026,Eltonian,elt_hosts_no_partner,Native EcM host plant species with no fungal partner recorded in Canada,shortfall,92.34,217,235,%
+baseline-2026,Eltonian,elt_pairs_ambiguous,Host × fungal-species pairs resting only on records that name several candidate plant species,shortfall,82.99,917,1105,%
+baseline-2026,Hutchinsonian,hutch_area_unsampled,Canadian land area in never-sampled climate zones,shortfall,59.41,,,%
+baseline-2026,Hutchinsonian,hutch_ecozones_unsampled,Ecozones with no samples,shortfall,13.33,2,15,%
+baseline-2026,Hutchinsonian,hutch_zones_unsampled,Climate zones never sampled (GlobalFungi + GenBank),shortfall,76.5,612,800,%
+baseline-2026,Linnean,linn_genera_not_in_canada,Known EcM genera worldwide not yet recorded in Canada,shortfall,64.53,211,327,%
+baseline-2026,Linnean,linn_sh_unnamed,SH codes with no species name (“dark”),shortfall,43.55,1184,2719,%
+baseline-2026,Linnean,sh_total,SH codes recorded in Canada,context,2719,2719,,count
+baseline-2026,Linnean,sp_named,Named species recorded in Canada,context,1350,1350,,count
+baseline-2026,Prestonian,pres_genera_no_record,Genera with no BioTIME record,shortfall,97.6,,124,%
+baseline-2026,Prestonian,pres_species_no_series,Named species with no BioTIME abundance time series,shortfall,99.85,1348,1350,%
+baseline-2026,Raunkiæran,raunk_ecological_missing,Ecological and interaction traits: average share of genera lacking data (3 traits; range 94.8–98.3%),shortfall,96.84,,116,%
+baseline-2026,Raunkiæran,raunk_morphological_missing,Morphological and structural traits: average share of genera lacking data (3 traits; range 0.0–4.3%),shortfall,1.44,,116,%
+baseline-2026,Raunkiæran,raunk_no_host_specificity,Genera with no host-specificity data,shortfall,94.83,110,116,%
+baseline-2026,Wallacean,loc_all,Unique sampling locations (GlobalFungi + GenBank),context,1728,1728,,count
+baseline-2026,Wallacean,loc_gb,Unique sampling locations (GenBank),context,1251,1251,,count
+baseline-2026,Wallacean,loc_gf,Unique sampling locations (GlobalFungi),context,477,477,,count
+baseline-2026,Wallacean,wall_sh_lt30,SH codes recorded in fewer than 30 grid cells in Canada (GlobalFungi),shortfall,90.55,1955,2159,%
+baseline-2026,Wallacean,wall_sp_single,Named species recorded in only one grid cell in Canada (GlobalFungi),shortfall,25.19,265,1052,%

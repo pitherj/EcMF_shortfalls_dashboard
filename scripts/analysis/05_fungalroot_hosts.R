@@ -1,0 +1,365 @@
+# =============================================================================
+# 05_fungalroot_hosts.R  —  EcM host plants demonstrated by FungalRoot
+# =============================================================================
+# PURPOSE
+#   Build the plant species and genera that FungalRoot shows to be EcM hosts,
+#   by two routes: a species rule from FungalRoot occurrence records and a
+#   genus rule from FungalRoot's Table S2. The routes are written as two
+#   tables; 06_native_host_list.R combines them with OR. Methods: SM1,
+#   "FungalRoot host-determination rule".
+#
+# INPUTS
+#   paths$fungalroot_dwca  FungalRoot's published Darwin Core archive (GBIF dataset
+#       744edc21-8dd2-474e-8a0b-b8c3d56a3c2d, version 232; named in 00_paths.R)
+#   data_raw/fungalroot/*.xlsx  FungalRoot Supplementary Tables S1-S4
+#       (Soudzilovskaia et al. 2020, New Phytologist); exactly one .xlsx;
+#       sheet "Table S2" is used
+#   GBIF Backbone Taxonomy via rgbif::name_backbone_checklist() (first run
+#       only; the result is a raw snapshot)
+#
+# OUTPUTS
+#   data_raw/snapshots/fungalroot_species_backbone.csv  GBIF backbone results
+#       for the candidate species (written once, then only read)
+#   data_derived/checkpoints/: fungalroot_dwca_extracted/,
+#       fungalroot_species_raw.csv (parsed binomial x MycorrhizalType pairs),
+#       fungalroot_table_s2.csv (parsed Table S2, before filtering)
+#   data_derived/clean_fungalroot_species.csv         species rule
+#   data_derived/clean_fungalroot_genera_table_s2.csv genus rule
+#   data_derived/fungalroot_genus_calls_all.csv       Table S2's call for EVERY
+#       genus (not only qualifying ones); 06 uses it for host_confidence
+#   (fields below)
+#
+# MANUSCRIPT ITEMS IT FEEDS
+#   The native EcM host list (06), and through it the Eltonian results
+#   (Figure 4, Tables S2 and S3) and the host rasters.
+#
+# RE-RUN WHEN
+#   The FungalRoot archive or workbook changes, or the qualifying labels
+#   change. Delete the checkpoints (and, for new name matching, make the
+#   backbone snapshot writable and delete it). Then re-run 06 onward.
+#   Runtime: the backbone lookup takes a few minutes (200 names per request);
+#   the Table S2 read is near-instant.
+#
+# OUTPUT FIELDS
+#   data_derived/clean_fungalroot_species.csv  (species rule)
+#     UpdatedPlantBinomial — backbone-resolved accepted name
+#     UpdatedGenus         — genus parsed from UpdatedPlantBinomial
+#     ecm_demonstrated     — always TRUE in this table
+#     evidence             — the qualifying raw MycorrhizalType label(s),
+#                            semicolon-separated
+#     PlantBinomial        — the raw FungalRoot name(s) (pre-backbone),
+#                            semicolon-separated when more than one raw
+#                            synonym resolves to the same accepted name
+#     evidence_source      — always "occurrence"
+#
+#   data_derived/clean_fungalroot_genera_table_s2.csv  (genus rule)
+#     Genus                 — genus name as given in Table S2
+#     mycorrhizal_type      — Table S2's MycorrhizalTypeGenus call ("EcM" or
+#                            "EcM-AM" only)
+#     evidence_source      — always "table_s2"
+#
+# FILE STRUCTURE
+#   DwC-A occurrences.csv: core file; column 0 = ID (primary key),
+#     column 44 = scientificName
+#   DwC-A measurements.csv: extension; coreid links to occurrences.csv ID;
+#     columns: coreid, measurementType, measurementValue
+#   Table S2: row 1 title; row 2 blank; row 3 header ("Genus",
+#     "Mycorrhizal type"); one row per genus from row 4. Read with `skip = 2`.
+#
+# RULES (implemented below)
+#   Species rule: a species is "ecm_demonstrated" if at least one raw
+#     occurrence record carries a label in EM_POSITIVE_LABELS.
+#   Genus rule: a genus qualifies if Table S2 calls it a value in
+#     GENUS_EM_QUALIFYING_TYPES.
+#   Only species with at least one EM-positive record are sent to the GBIF
+#   backbone lookup (200 names per request). Table S2 genera are not.
+# =============================================================================
+
+source(here::here("scripts", "00_setup.R"))
+
+# ---- Files this script writes -------------------------------------------------
+# Listed so that run_all.R can delete them before rerunning this step when
+# it is forced (ECM_FORCE; see run_all.R). Paths are relative to the project
+# root. Nothing in data_raw/ is ever listed here.
+OUTPUTS <- c(
+  "data_derived/checkpoints/fungalroot_dwca_extracted/dna_data.csv",
+  "data_derived/checkpoints/fungalroot_dwca_extracted/eml.xml",
+  "data_derived/checkpoints/fungalroot_dwca_extracted/measurements.csv",
+  "data_derived/checkpoints/fungalroot_dwca_extracted/media.csv",
+  "data_derived/checkpoints/fungalroot_dwca_extracted/meta.xml",
+  "data_derived/checkpoints/fungalroot_dwca_extracted/occurrences.csv",
+  "data_derived/checkpoints/fungalroot_species_raw.csv",
+  "data_derived/checkpoints/fungalroot_table_s2.csv",
+  "data_derived/clean_fungalroot_genera_table_s2.csv",
+  "data_derived/clean_fungalroot_species.csv",
+  "data_derived/fungalroot_genus_calls_all.csv"
+)
+library(readxl)
+
+# ---- Paths -------------------------------------------------------------------
+
+fr_dir   <- paths$fungalroot_dir
+temp_dir <- paths$checkpoints
+
+
+OUT_SPECIES <- paths$fungalroot_sp
+OUT_GENERA  <- paths$fungalroot_genera
+
+ckpt_species_raw      <- file.path(temp_dir, "fungalroot_species_raw.csv")
+ckpt_species_backbone <- paths$snap_fr_backbone  # raw snapshot (GBIF name matching)
+ckpt_table_s2         <- file.path(temp_dir, "fungalroot_table_s2.csv")
+
+# The raw MycorrhizalType labels that qualify a species (species rule).
+EM_POSITIVE_LABELS <- c("EcM", "EcM, no AM colonization", "ErM,EcM")
+
+# Table S2 genus-level calls that qualify a genus (genus rule).
+GENUS_EM_QUALIFYING_TYPES <- c("EcM", "EcM-AM")
+
+# The GBIF backbone lookup helper used here, backbone_standardize(), is in
+# acquire/A03_fungalroot.R, with the other download code.
+# Extract best updated name from backbone result
+# Prefers canonicalName for ACCEPTED/SYNONYM; falls back to verbatim_name
+extract_updated_name <- function(backbone_df) {
+  dplyr::mutate(
+    backbone_df,
+    UpdatedName = dplyr::case_when(
+      matchType != "NONE" & !is.na(canonicalName) & nzchar(canonicalName) ~ canonicalName,
+      TRUE ~ verbatim_name
+    )
+  ) |>
+    dplyr::select(verbatim_name, UpdatedName)
+}
+
+# =============================================================================
+# Step 1: Locate or download DwC-A zip
+# =============================================================================
+
+# The archive is named in 00_paths.R (paths$fungalroot_dwca), so the run never
+# depends on which matching file a folder listing returns first.
+existing_zip <- paths$fungalroot_dwca
+
+if (!file.exists(existing_zip)) {
+
+  source(here::here("scripts", "acquire", "A03_fungalroot.R"), local = TRUE)
+  existing_zip <- acquire_fungalroot_archive(fr_dir)
+}
+
+# =============================================================================
+# Step 2: Extract DwC-A zip
+# =============================================================================
+
+extract_dir <- file.path(temp_dir, "fungalroot_dwca_extracted")
+
+# Identify which files are needed (avoid re-extracting if present)
+need_extract <- !all(file.exists(
+  file.path(extract_dir, c("occurrences.csv", "measurements.csv"))
+))
+
+if (need_extract) {
+  dir.create(extract_dir, showWarnings = FALSE, recursive = TRUE)
+  unzip(existing_zip, exdir = extract_dir, overwrite = TRUE)
+}
+
+occ_file  <- file.path(extract_dir, "occurrences.csv")
+meas_file <- file.path(extract_dir, "measurements.csv")
+
+if (!file.exists(occ_file) || !file.exists(meas_file)) {
+  stop("Expected files not found after extraction.\n",
+       "Check zip contents: ", existing_zip)
+}
+
+# =============================================================================
+# Step 3: Parse raw species-level MycorrhizalType records from the DwC-A
+# =============================================================================
+
+if (file.exists(ckpt_species_raw)) {
+  species_raw <- readr::read_csv(ckpt_species_raw, show_col_types = FALSE)
+} else {
+
+  # occurrences.csv: ID and scientificName (read only the two needed columns)
+  occ <- readr::read_csv(
+    occ_file,
+    col_select  = c("ID", "scientificName"),
+    show_col_types = FALSE,
+    name_repair = "minimal"
+  )
+
+  # measurements.csv: coreid, measurementType, measurementValue
+  # Filter to "Mycorrhiza type" only — one row per coreid after this filter
+  meas <- readr::read_csv(
+    meas_file,
+    col_types = readr::cols(.default = "c"),
+    name_repair = "minimal"
+  )
+  colnames(meas) <- c("coreid", "measurementType", "measurementValue")
+
+  meas_mtype <- dplyr::filter(meas, measurementType == "Mycorrhiza type") |>
+    dplyr::select(coreid, MycorrhizalType = measurementValue)
+  rm(meas)
+
+  # Join: measurements.coreid = occurrences.ID → get scientificName
+  species_raw <- dplyr::inner_join(
+    meas_mtype,
+    dplyr::rename(occ, coreid = ID),
+    by = "coreid"
+  ) |>
+    dplyr::select(PlantBinomial = scientificName, MycorrhizalType) |>
+    dplyr::filter(!is.na(PlantBinomial), !is.na(MycorrhizalType),
+                  nzchar(PlantBinomial), nzchar(MycorrhizalType)) |>
+    dplyr::distinct()
+
+  readr::write_csv(species_raw, ckpt_species_raw)
+}
+
+# =============================================================================
+# Step 3b: Read FungalRoot Table S2 (genus-level recommendation)
+# =============================================================================
+# A single genus-level table, separate from the DwC-A occurrence data above.
+
+if (file.exists(ckpt_table_s2)) {
+  table_s2 <- readr::read_csv(ckpt_table_s2, show_col_types = FALSE)
+} else {
+
+  s2_file <- list.files(fr_dir, pattern = "\\.xlsx$", full.names = TRUE)
+  if (length(s2_file) != 1L) {
+    stop("Expected exactly one .xlsx file in ", fr_dir, "; found ",
+         length(s2_file), ".")
+  }
+
+  table_s2_raw <- readxl::read_excel(
+    s2_file, sheet = "Table S2", skip = 2, col_names = TRUE
+  )
+  colnames(table_s2_raw)[1:2] <- c("Genus", "MycorrhizalTypeGenus")
+
+  table_s2 <- table_s2_raw |>
+    dplyr::select(Genus, MycorrhizalTypeGenus) |>
+    dplyr::filter(!is.na(Genus), nzchar(trimws(Genus)))
+
+  readr::write_csv(table_s2, ckpt_table_s2)
+}
+
+# Log the distinct MycorrhizalTypeGenus values. Only exact matches to
+# GENUS_EM_QUALIFYING_TYPES qualify; free-text and malformed values do not.
+
+genus_qualifying_s2 <- table_s2 |>
+  dplyr::filter(MycorrhizalTypeGenus %in% GENUS_EM_QUALIFYING_TYPES) |>
+  dplyr::distinct(Genus) |>
+  dplyr::pull(Genus)
+
+# =============================================================================
+# Step 4: Apply the species rule — identify EcM-demonstrated species
+# =============================================================================
+# A species is "ecm_demonstrated" if at least one raw occurrence record
+# carries one of the EM_POSITIVE_LABELS defined above.
+
+# GBIF scientificName strings include author citations (e.g. "Abies alba
+# Mill."); take the first two whitespace-delimited tokens as the working
+# binomial and discard anything that doesn't reduce to a clean two-word name.
+species_raw <- species_raw |>
+  dplyr::mutate(
+    PlantBinomial = trimws(PlantBinomial),
+    BinomialClean = sub("^(\\S+\\s+\\S+).*$", "\\1", PlantBinomial)
+  ) |>
+  dplyr::filter(grepl("^\\S+\\s+\\S+$", BinomialClean))
+
+positive_raw <- dplyr::filter(species_raw, MycorrhizalType %in% EM_POSITIVE_LABELS)
+
+demonstrated_binomials <- sort(unique(positive_raw$BinomialClean))
+
+# =============================================================================
+# Step 5: Standardize the demonstrated candidate names via GBIF backbone
+# =============================================================================
+# Only species with at least one positive record are sent to the backbone.
+
+if (file.exists(ckpt_species_backbone)) {
+  backbone_sp <- readr::read_csv(ckpt_species_backbone, show_col_types = FALSE)
+} else {
+  source(here::here("scripts", "acquire", "A03_fungalroot.R"), local = TRUE)
+  backbone_sp <- acquire_fungalroot_backbone(demonstrated_binomials, ckpt_species_backbone)
+}
+
+name_map_sp <- extract_updated_name(backbone_sp)
+
+# =============================================================================
+# Step 6: Resolve synonyms and build the final species table
+# =============================================================================
+# Multiple raw binomials (e.g. a basionym and its current combination) can
+# resolve to the same backbone-accepted name; this step collapses those onto
+# one row per accepted name, retaining the raw name(s) and qualifying
+# evidence label(s) for transparency.
+
+species_resolved <- positive_raw |>
+  dplyr::select(BinomialClean, MycorrhizalType) |>
+  dplyr::left_join(
+    dplyr::rename(name_map_sp, BinomialClean = verbatim_name),
+    by = "BinomialClean"
+  ) |>
+  dplyr::mutate(
+    UpdatedPlantBinomial = dplyr::if_else(
+      is.na(UpdatedName) | !nzchar(UpdatedName),
+      BinomialClean,
+      UpdatedName
+    )
+  ) |>
+  dplyr::select(PlantBinomial = BinomialClean, MycorrhizalType, UpdatedPlantBinomial)
+
+species_clean_final <- species_resolved |>
+  dplyr::group_by(UpdatedPlantBinomial) |>
+  dplyr::summarise(
+    PlantBinomial = paste(sort(unique(PlantBinomial)), collapse = "; "),
+    evidence      = paste(sort(unique(MycorrhizalType)), collapse = "; "),
+    .groups       = "drop"
+  ) |>
+  dplyr::mutate(
+    UpdatedGenus     = sub("^(\\S+).*$", "\\1", UpdatedPlantBinomial),
+    ecm_demonstrated = TRUE,
+    evidence_source  = "occurrence"  # tags this route; the other route
+                                      # is the Table S2 genus rule
+  ) |>
+  dplyr::arrange(UpdatedPlantBinomial) |>
+  dplyr::select(UpdatedPlantBinomial, UpdatedGenus, ecm_demonstrated, evidence,
+                PlantBinomial, evidence_source)
+
+# =============================================================================
+# Step 7: Save species-rule output
+# =============================================================================
+
+readr::write_csv(species_clean_final, OUT_SPECIES)
+
+# =============================================================================
+# Step 7b: Save Table S2 genus-rule output
+# =============================================================================
+# Separate output table: qualifies GENERA, not species. A Canadian native
+# species can qualify as an EcM host via this table even if it has no row of
+# its own in clean_fungalroot_species.csv (see OUTPUTS in the header).
+
+genus_table_out <- table_s2 |>
+  dplyr::filter(Genus %in% genus_qualifying_s2) |>
+  dplyr::rename(mycorrhizal_type = MycorrhizalTypeGenus) |>
+  dplyr::mutate(evidence_source = "table_s2")
+
+readr::write_csv(genus_table_out, OUT_GENERA)
+
+# =============================================================================
+# Step 7c: Save Table S2's call for EVERY genus
+# =============================================================================
+# The genus-rule table above keeps only the qualifying genera. 06 also needs
+# FungalRoot's call for the genera that do NOT qualify, so it can flag a host
+# that entered the list only through an occurrence record while FungalRoot
+# itself classes its genus as something other than EcM or EcM-AM (the
+# host_confidence column). Table S2 repeats some genera with
+# identical calls; distinct() keeps one row of each. A genus listed twice
+# with two DIFFERENT calls would make the flag ambiguous, so that stops the run.
+genus_calls_all <- table_s2 |>
+  dplyr::distinct(Genus, MycorrhizalTypeGenus) |>
+  dplyr::rename(mycorrhizal_type = MycorrhizalTypeGenus)
+if (anyDuplicated(genus_calls_all$Genus))
+  stop("Table S2 gives two different calls for: ",
+       paste(unique(genus_calls_all$Genus[duplicated(genus_calls_all$Genus)]),
+             collapse = ", "))
+readr::write_csv(genus_calls_all, paths$fungalroot_genus_all)
+
+# =============================================================================
+# Summary
+# =============================================================================
+

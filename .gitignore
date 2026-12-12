@@ -1,0 +1,41 @@
+# =============================================================================
+# .gitignore -- ECM_dashboard
+# =============================================================================
+# The git repository holds code and documentation only (MIT licence). Data,
+# run outputs and figures are CC BY-NC 4.0 data products: they go to the
+# dashboard's Borealis deposit, and the built website is published from a
+# separate branch (gh-pages). Exception: history/ is small, is CC BY-NC 4.0,
+# and is kept here because the pipeline needs it.
+
+# ---- Data and run outputs (large; deposited on Borealis instead) ------------
+inputs/
+runs/
+# Hand downloads (GlobalFungi releases, GBIF downloads): large raw data
+downloads/
+
+# ---- Built website content (CC BY-NC 4.0; published on gh-pages only) --------
+site/data/
+site/figures/
+site/methods/
+
+# ---- History / session files -------------------------------------------------
+.Rhistory
+.Rapp.history
+.RData
+.RDataTmp
+.Rproj.user/
+.Ruserdata
+.DS_Store
+
+# ---- Secrets (API keys belong in ~/.Renviron, outside the project) -----------
+.Renviron
+.httr-oauth
+
+# ---- renv: track renv.lock, renv/activate.R, renv/settings.json only ---------
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/

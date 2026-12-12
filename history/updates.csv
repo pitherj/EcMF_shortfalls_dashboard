@@ -1,0 +1,2 @@
+update_id,data_date,label,globalfungi_release,genbank_pulled,method_version,borealis_version,note
+baseline-2026,2026-06-30,Manuscript baseline (2026),5,2026-06-30,ECM_manuscript commit 4983b1a,manuscript deposit,"Values from the manuscript's deposited outputs. GenBank queried 29–30 June 2026."
