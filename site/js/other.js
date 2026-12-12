@@ -1,5 +1,5 @@
 /* =============================================================================
-   other.js -- content of the "Naming, traits & genomes" page
+   other.js -- content of the "Taxonomy, traits & genomes" page
    -----------------------------------------------------------------------------
    Linnean (naming), Prestonian (abundance through time), Darwinian (genomes)
    and Raunkiaeran (traits). Every key number is a SHORTFALL (what is

@@ -1,5 +1,5 @@
 /* =============================================================================
-   sampling.js -- content of the MAIN page: geography, climate and host plants
+   sampling.js -- content of the MAIN page: geography, abiotic niche and biotic niche
    -----------------------------------------------------------------------------
    The three shortfalls that point directly at where new sampling would help:
      Wallacean     -- where EcM fungi have been recorded

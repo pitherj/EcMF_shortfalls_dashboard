@@ -18,9 +18,9 @@
    ============================================================================= */
 
 const PAGES = [
-  { id: "main",    href: "index.html",   label: "Geography, climate & host plants" },
+  { id: "main",    href: "index.html",   label: "Geography, abiotic niche & biotic niche" },
   { id: "sample",  href: "sample.html",  label: "Where to sample next" },
-  { id: "other",   href: "other.html",   label: "Naming, traits & genomes" },
+  { id: "other",   href: "other.html",   label: "Taxonomy, traits & genomes" },
   { id: "trends",  href: "trends.html",  label: "Changes over time" },
   { id: "methods", href: "methods.html", label: "Data & methods" }
 ];

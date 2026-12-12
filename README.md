@@ -38,13 +38,13 @@ separate Borealis dataset (in progress).
 
 | Shortfall | What is missing | Dashboard page |
 |---|---|---|
-| **Wallacean** | Knowledge of where species occur | Geography, climate & host plants |
-| **Hutchinsonian** | Samples from many of Canada's climates and environments | Geography, climate & host plants |
-| **Eltonian** | Known fungal partners for most host plant species | Geography, climate & host plants |
-| **Linnean** | Formal names for many species | Naming, traits & genomes |
-| **Prestonian** | Abundance through time | Naming, traits & genomes |
-| **Darwinian** | Genome data | Naming, traits & genomes |
-| **Raunkiæran** | Trait and function data | Naming, traits & genomes |
+| **Wallacean** | Knowledge of where species occur | Geography, abiotic niche & biotic niche |
+| **Hutchinsonian** | Samples from many of Canada's climates and environments | Geography, abiotic niche & biotic niche |
+| **Eltonian** | Known fungal partners for most host plant species | Geography, abiotic niche & biotic niche |
+| **Linnean** | Formal names for many species | Taxonomy, traits & genomes |
+| **Prestonian** | Abundance through time | Taxonomy, traits & genomes |
+| **Darwinian** | Genome data | Taxonomy, traits & genomes |
+| **Raunkiæran** | Trait and function data | Taxonomy, traits & genomes |
 
 **Abbreviations**: EcM = ectomycorrhizal; SH = UNITE species hypothesis; GF =
 GlobalFungi.
@@ -207,9 +207,9 @@ ECM_dashboard/
 │   ├── key_outputs.csv             # one row per update × key number
 │   └── source_checks/              # one report per run of check_sources.R
 ├── site/                           # the website
-│   ├── index.html                  # Geography, climate & host plants
+│   ├── index.html                  # Geography, abiotic niche & biotic niche
 │   ├── sample.html                 # Where to sample next
-│   ├── other.html                  # Naming, traits & genomes
+│   ├── other.html                  # Taxonomy, traits & genomes
 │   ├── trends.html                 # Changes over time
 │   ├── methods.html                # Data & methods
 │   ├── methods/SM1.html            # NOT on main: the paper's supplementary methods
