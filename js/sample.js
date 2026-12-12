@@ -17,8 +17,7 @@ function PAGE_BUILD(main, D) {
     "place's climate has been sampled; grey marks climates never sampled (Hutchinsonian). Map 3 " +
     "shows where EcM host plant species are many but few of them have fungal records (Eltonian). " +
     "A good candidate site is unsampled, in a poorly sampled climate, and rich in host plant " +
-    "species with no known fungal partners. Map 4 shows the real landscape at the chosen spot, " +
-    "to help judge access by road.</p>" +
+    "species with no known fungal partners. Map 4 shows the real landscape at the chosen spot.</p>" +
     "<p><b>How to use it:</b> maps 1–3 move together, so zoom or pan any one of them. The " +
     "cursor on one map is shown as a ring on the other two, and its climate is highlighted in the " +
     "chart below. Click a grid cell on any of maps 1–3 for a summary of that cell; map 4 then " +
