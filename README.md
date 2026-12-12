@@ -26,19 +26,15 @@ Science, The University of British Columbia, Kelowna, BC, Canada
 ## Background
 
 The paper measures seven biodiversity data shortfalls (Hortal et al. 2015) for
-ectomycorrhizal (EcM) fungi in Canada, using data as they stood in 2026. Its
-code and data are archived on Borealis as a fixed baseline.
+ectomycorrhizal (EcM) fungi in Canada, using data available in 2026. Its
+code and data are archived (in progres) on Borealis as a fixed baseline.
 
-This project keeps those results current. It runs a **frozen copy** of the
-paper's analysis code on the newest source data: new GlobalFungi releases, and
+This project currently runs the archived version of the
+paper's analysis code on the newest source data (as new data become available): new GlobalFungi releases, and
 fresh pulls from GenBank and the other query-based sources. It then publishes
 the results as a website. Each update is archived as a new version of a
-separate Borealis dataset.
+separate Borealis dataset (in progress).
 
-The copy is checked **once**: run on the paper's own inputs, it must reproduce
-the paper's archived results (the **validation run**). Updates are not
-re-validated. Differences between an update and the paper then reflect new
-data, not a change in method.
 
 | Shortfall | What is missing | Dashboard page |
 |---|---|---|
