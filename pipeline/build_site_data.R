@@ -578,6 +578,7 @@ bundle <- list(
               worldclim = basename(WORLDCLIM),
               update_id = current$update_id, last_update = current$data_date,
               update_label = current$label,
+              version = current$version,          # dashboard version, shown in the top tile
               globalfungi_release = current$globalfungi_release,
               genbank_pulled = current$genbank_pulled),
   totals = totals,

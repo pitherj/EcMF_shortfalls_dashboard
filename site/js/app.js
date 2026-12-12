@@ -100,9 +100,11 @@ function navLink(href, label) {
   return el("a.nav-link", { href, text: label,
     onclick: e => { e.preventDefault(); document.querySelector(href).scrollIntoView({ behavior: "smooth" }); } });
 }
-/* Any element with class "last-update" shows the date of the latest update. */
+/* Any element with class "last-update" shows the date of the latest update, and
+   any element with class "dash-version" shows the dashboard version number. */
 function fillUpdateDate(D) {
   document.querySelectorAll(".last-update").forEach(n => { n.textContent = longDate(D.meta.last_update); });
+  document.querySelectorAll(".dash-version").forEach(n => { n.textContent = D.meta.version; });
 }
 
 /* ---- overview: one clickable tile per shortfall ----------------------------- */

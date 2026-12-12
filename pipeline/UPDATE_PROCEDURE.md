@@ -199,6 +199,7 @@ for the update, following the baseline row:
 | Column | What to enter |
 |---|---|
 | `update_id` | the update id |
+| `version` | the dashboard version: the previous row's number plus 1 (the baseline is `1`). The top tile of the website shows it |
 | `data_date` | the GenBank pull date printed in step 6 |
 | `label` | e.g. `Update March 2027` |
 | `globalfungi_release` | the release number, e.g. `6` |
