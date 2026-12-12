@@ -1,0 +1,13 @@
+LICENCES FOR THIS WEBSITE
+
+Data and figures (data/, figures/) and the supplementary methods (methods/):
+  Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)
+  https://creativecommons.org/licenses/by-nc/4.0/
+  The NonCommercial condition is inherited from two sources: the FungalRoot
+  database and the GBIF occurrence download.
+
+Website code (the .html files, css/, js/):
+  MIT License, Copyright (c) 2026 Jason Pither
+  Full text: the LICENSE file on the main branch of the repository.
+
+Third-party libraries (assets/leaflet/) keep their own licences.
