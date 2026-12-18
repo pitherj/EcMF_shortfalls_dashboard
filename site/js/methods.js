@@ -62,4 +62,8 @@ function PAGE_BUILD(main, D) {
     `is the fixed 2026 baseline.</p>` +
     `<p>This build: ${D.meta.update_label}, data as of ${longDate(D.meta.last_update)}; site ` +
     `data built ${longDate(D.meta.built)}.</p>` })));
+
+  main.appendChild(card("Visit counts", el("div.prose", { html:
+    `<p>This site counts page visits using <a href="https://www.goatcounter.com" target="_blank" ` +
+    `rel="noopener">GoatCounter</a>, which does not use cookies.</p>` })));
 }
